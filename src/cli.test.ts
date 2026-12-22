@@ -84,4 +84,18 @@ describe("mmdlint FAIL report", () => {
 		err.mockRestore();
 		log.mockRestore();
 	});
+
+	it("exits 1 for a broken diagram in a tilde fence instead of skipping it", async () => {
+		const file = join(dir, "tilde.md");
+		writeFileSync(file, "# Doc\n\n~~~mermaid\nsequenceDiagram\n  A->>B: do x; do y\n~~~\n");
+		const err = vi.spyOn(console, "error").mockImplementation(() => {});
+		const log = vi.spyOn(console, "log").mockImplementation(() => {});
+
+		const code = await main([file]);
+
+		expect(code).toBe(1);
+		expect(String(err.mock.calls[0][0])).toContain(`FAIL  ${file}:3 #1 [sequenceDiagram]`);
+		err.mockRestore();
+		log.mockRestore();
+	});
 });

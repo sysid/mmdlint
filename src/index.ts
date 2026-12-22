@@ -1,11 +1,12 @@
 import { JSDOM } from "jsdom";
+import MarkdownIt from "markdown-it";
 
 export interface MermaidBlock {
 	/** 1-based position among the mermaid blocks in the document. */
 	index: number;
-	/** 1-based line of the opening ``` ```mermaid ``` fence. */
+	/** 1-based line of the opening fence. */
 	startLine: number;
-	/** The diagram source, without the fences. */
+	/** The diagram source, without the fences and any list indentation or `>` markers; line endings are `\n`. */
 	code: string;
 }
 
@@ -20,16 +21,21 @@ export interface DiagramResult {
 
 export type BlockResult = MermaidBlock & DiagramResult;
 
-// Fenced ```mermaid blocks. `m` flag so ^/$ match line boundaries for the closing fence.
-const MERMAID_FENCE = /^[ \t]*```[ \t]*mermaid[ \t]*\r?\n([\s\S]*?)^[ \t]*```[ \t]*$/gm;
+// The strict CommonMark preset. A real parser, because whether a ``` line opens a block depends on what encloses it:
+// a longer fence, an indented code block, a list item or a blockquote.
+// ponytail: content nested deeper than maxNesting is skipped silently. The preset's 20 is only ten nested lists; 100 is
+// markdown-it's own default. Raise it if a real document ever gets there.
+const commonMark = new MarkdownIt("commonmark", { maxNesting: 100 });
 
-/** Extract every fenced mermaid block from Markdown, with its 1-based start line. */
+/** Extract every fenced mermaid block from Markdown, following CommonMark, with its 1-based start line. */
 export function extractMermaidBlocks(markdown: string): MermaidBlock[] {
 	const blocks: MermaidBlock[] = [];
-	let index = 0;
-	for (const match of markdown.matchAll(MERMAID_FENCE)) {
-		const startLine = markdown.slice(0, match.index).split("\n").length;
-		blocks.push({ index: ++index, startLine, code: match[1] });
+	for (const token of commonMark.parse(markdown, {})) {
+		if (token.type !== "fence" || token.map === null) continue;
+		const [language] = token.info.trim().split(/\s+/);
+		if (language !== "mermaid") continue;
+		// token.map is the 0-based, half-open [start, end) line range, starting at the opening fence.
+		blocks.push({ index: blocks.length + 1, startLine: token.map[0] + 1, code: token.content });
 	}
 	return blocks;
 }
