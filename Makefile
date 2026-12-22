@@ -123,6 +123,10 @@ create-release: check-github-token
 		gh release create "v$$VERSION" --generate-notes; \
 	fi
 
+.PHONY: publish-workflow
+publish-workflow:  ## publish the tagged VERSION to npm via GitHub Actions (runs all checks there, no npm login)
+	gh workflow run publish.yml --ref "v$$(cat VERSION)"
+
 .PHONY: publish
 publish: check check-npm-login  ## build + publish to npm (public)
 	npm publish --access public

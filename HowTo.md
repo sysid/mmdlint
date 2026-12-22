@@ -95,7 +95,7 @@ Or publish from GitHub Actions (`.github/workflows/publish.yml`), manual trigger
 (OIDC, no `NPM_TOKEN`; adds provenance). After `make bump-<level>` has pushed the tag:
 
 ```bash
-gh workflow run publish.yml --ref v$(cat VERSION)
+make publish-workflow   # starts publish.yml from the tag v<VERSION>
 ```
 
 The workflow refuses to run unless the ref is the tag `v<VERSION>` and `VERSION` matches `package.json`, then runs
