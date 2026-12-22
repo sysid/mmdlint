@@ -31,8 +31,11 @@ FAIL  docs/PROJECT.md:88 #2 [sequenceDiagram]: Parse error on line 2:
 1/2 mermaid blocks valid (1 failed)
 ```
 
-- Each fenced ` ```mermaid ` block is reported as `ok`/`FAIL` with `file:line #blockIndex`, where `line` is the
-  block's opening ` ```mermaid ` fence.
+- Each fenced `mermaid` block is reported as `ok`/`FAIL` with `file:line #blockIndex`, where `line` is the
+  block's opening fence.
+- Blocks are detected following [CommonMark](https://spec.commonmark.org/0.31.2/#fenced-code-blocks): fences of
+  three or more backticks or tildes whose first info-string word is `mermaid`, also inside list items and blockquotes.
+  Examples that are only literal text (inside another fence, or in a code block indented by four spaces) are ignored.
 - On `FAIL`, Mermaid's parser message follows verbatim: excerpt, `^` caret, expected tokens. Its `line N` (and, for
   newer diagram types such as `pie`, its `column` and `offset`) is relative to the diagram, not the file:
   - Simple case: the error is on Markdown line *fence line + N*. Above: `88 + 2` → line 90.

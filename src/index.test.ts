@@ -25,6 +25,125 @@ describe("extractMermaidBlocks", () => {
 	});
 });
 
+describe("extractMermaidBlocks ignores Mermaid examples that are only literal text", () => {
+	it("inside a longer backtick fence", () => {
+		const markdown = "````markdown\n```mermaid\nflowchart TD\n```\n````\n";
+
+		expect(extractMermaidBlocks(markdown)).toEqual([]);
+	});
+
+	it("inside a tilde fence", () => {
+		const markdown = "~~~markdown\n```mermaid\nflowchart TD\n```\n~~~\n";
+
+		expect(extractMermaidBlocks(markdown)).toEqual([]);
+	});
+
+	it("in a 4-space indented code block", () => {
+		const markdown = "Example:\n\n    ```mermaid\n    flowchart TD\n    ```\n";
+
+		expect(extractMermaidBlocks(markdown)).toEqual([]);
+	});
+});
+
+describe("extractMermaidBlocks finds every CommonMark fence whose first info-string word is mermaid", () => {
+	it("tilde fence", () => {
+		const markdown = "# Title\n\n~~~mermaid\nflowchart TD\n~~~\n";
+
+		expect(extractMermaidBlocks(markdown)).toEqual([{ index: 1, startLine: 3, code: "flowchart TD\n" }]);
+	});
+
+	it("fence of four or more backticks", () => {
+		const markdown = "````mermaid\nflowchart TD\n````\n\n`````mermaid\nflowchart LR\n`````\n";
+
+		expect(extractMermaidBlocks(markdown)).toEqual([
+			{ index: 1, startLine: 1, code: "flowchart TD\n" },
+			{ index: 2, startLine: 5, code: "flowchart LR\n" },
+		]);
+	});
+
+	it("extra info-string text after mermaid", () => {
+		const markdown = '\n```mermaid title="Flow" {1}\nflowchart TD\n```\n';
+
+		expect(extractMermaidBlocks(markdown)).toEqual([{ index: 1, startLine: 2, code: "flowchart TD\n" }]);
+	});
+
+	it("but not a fence whose first word merely starts with mermaid, or that names mermaid later", () => {
+		const markdown = "```mermaidjs\nflowchart TD\n```\n\n```js mermaid\nconst x = 1;\n```\n";
+
+		expect(extractMermaidBlocks(markdown)).toEqual([]);
+	});
+
+	it("closing fence longer than the opening fence", () => {
+		const markdown = "```mermaid\nflowchart TD\n`````\n\nprose\n\n```mermaid\nflowchart LR\n```\n";
+
+		expect(extractMermaidBlocks(markdown)).toEqual([
+			{ index: 1, startLine: 1, code: "flowchart TD\n" },
+			{ index: 2, startLine: 7, code: "flowchart LR\n" },
+		]);
+	});
+
+	it("unclosed fence, which runs to the end of the document", () => {
+		const markdown = "prose\n\n```mermaid\nflowchart TD\n  A --> B\n";
+
+		expect(extractMermaidBlocks(markdown)).toEqual([{ index: 1, startLine: 3, code: "flowchart TD\n  A --> B\n" }]);
+	});
+
+	it("inside list items, even when indented four or more spaces, without the list indentation", () => {
+		const markdown = [
+			"- item", // 1
+			"", // 2
+			"  ```mermaid", // 3
+			"  flowchart TD",
+			"  ```",
+			"  - nested", // 6
+			"", // 7
+			"    ```mermaid", // 8
+			"    flowchart LR",
+			"    ```",
+			"",
+		].join("\n");
+
+		expect(extractMermaidBlocks(markdown)).toEqual([
+			{ index: 1, startLine: 3, code: "flowchart TD\n" },
+			{ index: 2, startLine: 8, code: "flowchart LR\n" },
+		]);
+	});
+
+	it("inside a list nested ten levels deep", () => {
+		const listItems = Array.from({ length: 10 }, (_, depth) => `${"  ".repeat(depth)}- item`);
+		const indent = "  ".repeat(10);
+		const markdown = [...listItems, "", `${indent}\`\`\`mermaid`, `${indent}flowchart TD`, `${indent}\`\`\``].join(
+			"\n",
+		);
+
+		expect(extractMermaidBlocks(markdown)).toEqual([{ index: 1, startLine: 12, code: "flowchart TD\n" }]);
+	});
+
+	it("inside a blockquote, without the > markers", () => {
+		const markdown = "> quote\n>\n> ```mermaid\n> flowchart TD\n>   A --> B\n> ```\n";
+
+		expect(extractMermaidBlocks(markdown)).toEqual([{ index: 1, startLine: 3, code: "flowchart TD\n  A --> B\n" }]);
+	});
+});
+
+describe("extractMermaidBlocks keeps accepting", () => {
+	it("CRLF line endings", () => {
+		const markdown = "# Title\r\n\r\n```mermaid\r\nflowchart TD\r\n  A --> B\r\n```\r\n";
+
+		const blocks = extractMermaidBlocks(markdown);
+
+		expect(blocks).toHaveLength(1);
+		expect(blocks[0].startLine).toBe(3);
+		expect(blocks[0].code.split(/\r?\n/)).toEqual(["flowchart TD", "  A --> B", ""]);
+	});
+
+	it("a space between the fence and mermaid", () => {
+		const markdown = "\n``` mermaid\nflowchart TD\n```\n";
+
+		expect(extractMermaidBlocks(markdown)).toEqual([{ index: 1, startLine: 2, code: "flowchart TD\n" }]);
+	});
+});
+
 describe("validateMarkdown", () => {
 	it("passes a syntactically valid diagram", async () => {
 		const markdown = "```mermaid\nflowchart TD\n  A --> B\n```\n";
