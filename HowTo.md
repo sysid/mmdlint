@@ -96,6 +96,7 @@ Or publish from GitHub Actions (`.github/workflows/publish.yml`), manual trigger
 
 ```bash
 make publish-workflow   # starts publish.yml from the tag v<VERSION>
+make check-published    # does npm serve VERSION? Can take a few minutes after the run is done
 ```
 
 The workflow refuses to run unless the ref is the tag `v<VERSION>` and `VERSION` matches `package.json`, then runs
