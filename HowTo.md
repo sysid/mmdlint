@@ -4,7 +4,7 @@ A concise guide for releasing `@sysid/mmdlint` to npm. All commands run from the
 
 ## Prerequisites
 
-- **Node.js** ≥ 20 (`node --version`)
+- **Node.js** ≥ 22.12 (`node --version`)
 - **npm** account with publish rights to `@sysid` (`npm login`)
 - [**bump-my-version**](https://github.com/callowayproject/bump-my-version) on `PATH` (`pipx install bump-my-version`)
 - **gh** CLI authenticated, and `GITHUB_TOKEN` exported — used to create the GitHub release
@@ -37,7 +37,7 @@ make clean      # rm -rf dist
 make check     # lint + typecheck + test (biome, tsc --noEmit, vitest)
 ```
 
-CI (`.github/workflows/ci.yml`) runs `make all` on Node 20, 22 and 24 for every push to `main` and every PR; make
+CI (`.github/workflows/ci.yml`) runs `make all` on Node 22 and 24 for every push to `main` and every PR; make
 sure it is green before bumping.
 
 ## Follow GitHub's Mermaid version
