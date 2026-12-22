@@ -71,13 +71,16 @@ unlink:  ## remove the global symlink
 # Mermaid \
 MERMAID:  ## ############################################################
 
+# Unlike npm, Node's fetch ignores HTTPS_PROXY unless told otherwise, and then times out behind a proxy.
+mermaid_version := NODE_USE_ENV_PROXY=1 node scripts/mermaid-version.mjs
+
 .PHONY: check-mermaid
 check-mermaid:  ## fail if GitHub renders with another Mermaid version (needs network)
-	@node scripts/mermaid-version.mjs check
+	@$(mermaid_version) check
 
 .PHONY: update-mermaid
 update-mermaid:  ## pin the Mermaid version GitHub renders with (needs network)
-	@VERSION=$$(node scripts/mermaid-version.mjs print) && npm install --save-exact "mermaid@$$VERSION"
+	@VERSION=$$($(mermaid_version) print) && npm install --save-exact "mermaid@$$VERSION"
 
 ################################################################################
 # Versioning \
