@@ -40,6 +40,17 @@ make check     # lint + typecheck + test (biome, tsc --noEmit, vitest)
 CI (`.github/workflows/ci.yml`) runs `make all` on Node 22 and 24 for every push to `main` and every PR; make
 sure it is green before bumping.
 
+## Fix vulnerable dependencies
+
+```bash
+make audit       # list findings; exit 1 if there are any
+make audit-fix   # update within the ranges in package.json, then run `make all`
+```
+
+`npm audit --omit=dev` lists only what reaches users. If a finding needs a major upgrade, `npm audit` suggests
+`--force`. Don't: raise that version in `package.json` yourself. An older major than the suggested one may be enough,
+and may not need a newer Node.
+
 ## Follow GitHub's Mermaid version
 
 `mmdlint` pins the Mermaid version github.com renders with, not npm's latest. Both targets need network:
