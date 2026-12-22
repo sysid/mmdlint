@@ -68,6 +68,18 @@ unlink:  ## remove the global symlink
 	npm unlink -g @sysid/mmdlint
 
 ################################################################################
+# Mermaid \
+MERMAID:  ## ############################################################
+
+.PHONY: check-mermaid
+check-mermaid:  ## fail if GitHub renders with another Mermaid version (needs network)
+	@node scripts/mermaid-version.mjs check
+
+.PHONY: update-mermaid
+update-mermaid:  ## pin the Mermaid version GitHub renders with (needs network)
+	@VERSION=$$(node scripts/mermaid-version.mjs print) && npm install --save-exact "mermaid@$$VERSION"
+
+################################################################################
 # Versioning \
 VERSIONING:  ## ############################################################
 

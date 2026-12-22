@@ -62,6 +62,8 @@ const results = await validateMarkdown(markdownString);
 make install   # npm install
 make check     # biome lint + tsc typecheck + vitest
 make build     # tsc -> dist/
+make check-mermaid    # does GitHub render with the pinned Mermaid version?
+make update-mermaid   # pin the version GitHub renders with
 make all       # check + build
 make help      # all targets
 ```
