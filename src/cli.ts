@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync, realpathSync } from "node:fs";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { validateMarkdown } from "./index.js";
 
@@ -9,8 +10,9 @@ Usage:
   mmdlint <file.md> [file.md ...]
 
 Options:
-  -h, --help     show this help
-  -v, --version  print version
+  -h, --help      show this help
+  -v, --version   print version
+  --mermaid-path  print the path of the bundled Mermaid's browser build (mermaid.min.js)
 
 Reports each fenced \`\`\`mermaid block as ok/FAIL with the failing line and parser message.
 Exit code 0 when every block parses, 1 when any block fails or a file cannot be read.`;
@@ -20,6 +22,11 @@ function readVersion(): string {
 	return JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 }
 
+// Resolved from this module, so it is the copy validateMarkdown() imports, wherever npm put it.
+function mermaidPath(): string {
+	return createRequire(import.meta.url).resolve("mermaid/dist/mermaid.min.js");
+}
+
 export async function main(argv: string[]): Promise<number> {
 	if (argv.includes("-h") || argv.includes("--help")) {
 		console.log(USAGE);
@@ -27,6 +34,10 @@ export async function main(argv: string[]): Promise<number> {
 	}
 	if (argv.includes("-v") || argv.includes("--version")) {
 		console.log(readVersion());
+		return 0;
+	}
+	if (argv.includes("--mermaid-path")) {
+		console.log(mermaidPath());
 		return 0;
 	}
 	const files = argv.filter((arg) => !arg.startsWith("-"));

@@ -1,10 +1,11 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, isAbsolute, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { main } from "./cli.js";
 
-const expectedVersion = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+const expectedVersion = manifest.version;
 
 describe("mmdlint --version", () => {
 	it("prints the package.json version and exits 0", async () => {
@@ -24,6 +25,24 @@ describe("mmdlint --version", () => {
 
 		expect(code).toBe(0);
 		expect(log).toHaveBeenCalledWith(expectedVersion);
+		log.mockRestore();
+	});
+});
+
+describe("mmdlint --mermaid-path", () => {
+	it("prints the absolute path of the browser bundle of the Mermaid it parses with, and exits 0", async () => {
+		const log = vi.spyOn(console, "log").mockImplementation(() => {});
+
+		const code = await main(["--mermaid-path"]);
+
+		expect(code).toBe(0);
+		expect(log).toHaveBeenCalledTimes(1);
+		const path = String(log.mock.calls[0][0]);
+		expect(isAbsolute(path)).toBe(true);
+		expect(basename(path)).toBe("mermaid.min.js");
+		const mermaid = JSON.parse(readFileSync(join(dirname(path), "../package.json"), "utf8"));
+		expect(mermaid.version).toBe(manifest.dependencies.mermaid);
+		expect(readFileSync(path, "utf8")).toContain(`"${mermaid.version}"`);
 		log.mockRestore();
 	});
 });
