@@ -40,6 +40,9 @@ FAIL  docs/PROJECT.md:88 #2 [sequenceDiagram]: Parse error on line 2:
     before parsing. If any of these precede the error, N undercounts; use the excerpt to find the line.
 - Exit code `0` if every block parses, `1` if any block fails or a file cannot be read — wire it into CI or a pre-commit hook.
 
+`mmdlint --mermaid-path` prints the path of the bundled Mermaid's browser build (`mermaid.min.js`), so a page can draw
+with exactly the version that validated the diagram. That version is pinned to the one github.com renders with.
+
 ## Why this exists
 
 Common Mermaid pitfalls render fine on mermaid.live but fail strict parsers (`mmdc`, GitHub server-side): a
@@ -62,6 +65,8 @@ const results = await validateMarkdown(markdownString);
 make install   # npm install
 make check     # biome lint + tsc typecheck + vitest
 make build     # tsc -> dist/
+make check-mermaid    # does GitHub render with the pinned Mermaid version?
+make update-mermaid   # pin the version GitHub renders with
 make all       # check + build
 make help      # all targets
 ```

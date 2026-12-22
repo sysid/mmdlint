@@ -21,6 +21,6 @@
 		"lineWidth": 120
 	},
 	"files": {
-		"includes": ["src/**/*.ts", "!**/node_modules", "!dist"]
+		"includes": ["src/**/*.ts", "scripts/**/*.mjs", "!**/node_modules", "!dist"]
 	}
 }
