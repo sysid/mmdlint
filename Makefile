@@ -131,7 +131,8 @@ publish-workflow:  ## publish the tagged VERSION to npm via GitHub Actions (runs
 check-published:  ## fail if npm's latest version is not VERSION (needs network)
 	@PUBLISHED=$$(npm view --prefer-online @sysid/mmdlint version) || exit 1; \
 	echo "npm: $$PUBLISHED, VERSION: $$(cat VERSION)"; \
-	[ "$$PUBLISHED" = "$$(cat VERSION)" ]
+	[ "$$PUBLISHED" = "$$(cat VERSION)" ] || { \
+		echo "Not on npm yet. Just published? Wait a few minutes and retry. Otherwise: make publish-workflow"; exit 1; }
 
 .PHONY: publish
 publish: check check-npm-login  ## build + publish to npm (public)
