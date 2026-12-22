@@ -2,16 +2,17 @@
 import { readFileSync, realpathSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { validateMarkdown } from "./index.js";
+import { type BlockResult, validateMarkdown } from "./index.js";
 
 const USAGE = `mmdlint — validate Mermaid diagram syntax in Markdown, headless (no browser).
 
 Usage:
-  mmdlint <file.md> [file.md ...]
+  mmdlint [--json] <file.md> [file.md ...]
 
 Options:
   -h, --help      show this help
   -v, --version   print version
+  --json          print the results as JSON, with each block's line and source
   --mermaid-path  print the path of the bundled Mermaid's browser build (mermaid.min.js)
 
 Reports each fenced \`\`\`mermaid block as ok/FAIL with the failing line and parser message.
@@ -25,6 +26,28 @@ function readVersion(): string {
 // Resolved from this module, so it is the copy validateMarkdown() imports, wherever npm put it.
 function mermaidPath(): string {
 	return createRequire(import.meta.url).resolve("mermaid/dist/mermaid.min.js");
+}
+
+/** What --json prints for each file: its blocks, or why it could not be read. */
+type FileReport = { file: string; blocks: BlockResult[] } | { file: string; error: string };
+
+async function checkFile(file: string): Promise<FileReport> {
+	let content: string;
+	try {
+		content = readFileSync(file, "utf8");
+	} catch (error) {
+		return { file, error: error instanceof Error ? error.message : String(error) };
+	}
+	return { file, blocks: await validateMarkdown(content) };
+}
+
+async function printJson(files: string[]): Promise<number> {
+	const reports: FileReport[] = [];
+	for (const file of files) {
+		reports.push(await checkFile(file));
+	}
+	console.log(JSON.stringify(reports, null, 2));
+	return reports.every((report) => "blocks" in report && report.blocks.every((block) => block.ok)) ? 0 : 1;
 }
 
 export async function main(argv: string[]): Promise<number> {
@@ -45,20 +68,21 @@ export async function main(argv: string[]): Promise<number> {
 		console.error(USAGE);
 		return 1;
 	}
+	if (argv.includes("--json")) {
+		return printJson(files);
+	}
 
 	let okCount = 0;
 	let failCount = 0;
 	let readErrors = 0;
 	for (const file of files) {
-		let content: string;
-		try {
-			content = readFileSync(file, "utf8");
-		} catch (error) {
+		const report = await checkFile(file);
+		if ("error" in report) {
 			readErrors++;
-			console.error(`error  ${file}: ${error instanceof Error ? error.message : String(error)}`);
+			console.error(`error  ${file}: ${report.error}`);
 			continue;
 		}
-		for (const result of await validateMarkdown(content)) {
+		for (const result of report.blocks) {
 			const firstLine =
 				result.code
 					.split("\n")
@@ -96,7 +120,10 @@ function isRunAsScript(): boolean {
 
 if (isRunAsScript()) {
 	main(process.argv.slice(2)).then(
-		(code) => process.exit(code),
+		// Not process.exit(): it drops whatever a pipe has not taken yet, which cuts large --json output off.
+		(code) => {
+			process.exitCode = code;
+		},
 		(error) => {
 			console.error(error);
 			process.exit(1);

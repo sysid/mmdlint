@@ -99,3 +99,72 @@ describe("mmdlint FAIL report", () => {
 		log.mockRestore();
 	});
 });
+
+describe("mmdlint --json", () => {
+	const VALID = "# Doc\n\n~~~mermaid\nflowchart LR\n  A --> B\n~~~\n";
+	const BROKEN = "- item\n\n  ```mermaid\n  sequenceDiagram\n    A->>B: do x; do y\n  ```\n";
+	let dir: string;
+	beforeEach(() => {
+		dir = mkdtempSync(join(tmpdir(), "mmdlint-"));
+	});
+	afterEach(() => {
+		vi.restoreAllMocks();
+		rmSync(dir, { recursive: true, force: true });
+	});
+
+	async function run(...args: string[]) {
+		const log = vi.spyOn(console, "log").mockImplementation(() => {});
+		const err = vi.spyOn(console, "error").mockImplementation(() => {});
+		const code = await main(args);
+		return { code, stdout: log.mock.calls.map(([line]) => line).join("\n"), stderr: err.mock.calls };
+	}
+
+	it("prints the blocks of each file as one JSON document and exits 0 when all are valid", async () => {
+		const file = join(dir, "valid.md");
+		writeFileSync(file, VALID);
+
+		const { code, stdout } = await run("--json", file);
+
+		expect(code).toBe(0);
+		expect(JSON.parse(stdout)).toEqual([
+			{ file, blocks: [{ index: 1, startLine: 3, code: "flowchart LR\n  A --> B\n", ok: true }] },
+		]);
+	});
+
+	it("carries Mermaid's message for a broken block, prints nothing to stderr and exits 1", async () => {
+		const file = join(dir, "broken.md");
+		writeFileSync(file, BROKEN);
+
+		const { code, stdout, stderr } = await run("--json", file);
+
+		expect(code).toBe(1);
+		const [{ blocks }] = JSON.parse(stdout);
+		expect(blocks).toHaveLength(1);
+		expect(blocks[0]).toMatchObject({ startLine: 3, code: "sequenceDiagram\n  A->>B: do x; do y\n", ok: false });
+		expect(blocks[0].error).toMatch(/^Parse error on line 2:/);
+		expect(stderr).toEqual([]);
+	});
+
+	it("lists a file without diagrams, so a caller can tell that nothing was checked", async () => {
+		const file = join(dir, "prose.md");
+		writeFileSync(file, "# Doc\n");
+
+		const { code, stdout } = await run(file, "--json");
+
+		expect(code).toBe(0);
+		expect(JSON.parse(stdout)).toEqual([{ file, blocks: [] }]);
+	});
+
+	it("reports an unreadable file in place, still checks the others and exits 1", async () => {
+		const missing = join(dir, "missing.md");
+		const file = join(dir, "valid.md");
+		writeFileSync(file, VALID);
+
+		const { code, stdout } = await run("--json", missing, file);
+
+		expect(code).toBe(1);
+		const [first, second] = JSON.parse(stdout);
+		expect(first).toEqual({ file: missing, error: expect.stringContaining("ENOENT") });
+		expect(second.blocks).toHaveLength(1);
+	});
+});

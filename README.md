@@ -43,6 +43,29 @@ FAIL  docs/PROJECT.md:88 #2 [sequenceDiagram]: Parse error on line 2:
     before parsing. If any of these precede the error, N undercounts; use the excerpt to find the line.
 - Exit code `0` if every block parses, `1` if any block fails or a file cannot be read — wire it into CI or a pre-commit hook.
 
+### JSON output
+
+`mmdlint --json` prints the same results for scripts, with each block's source, so they need not find the blocks
+themselves. Exit codes are the same; everything, including read errors, goes to stdout.
+
+```json
+[
+  {
+    "file": "docs/PROJECT.md",
+    "blocks": [
+      { "index": 1, "startLine": 42, "code": "flowchart LR\n  A --> B\n", "ok": true },
+      { "index": 2, "startLine": 88, "code": "sequenceDiagram\n  ...", "ok": false, "error": "Parse error on line 2:\n..." }
+    ]
+  },
+  { "file": "docs/missing.md", "error": "ENOENT: no such file or directory, open 'docs/missing.md'" }
+]
+```
+
+`startLine` is the line of the opening fence, so line `N` of `code` is line `startLine + N` of the file. A file without
+Mermaid blocks has an empty `blocks` list.
+
+### Library path
+
 `mmdlint --mermaid-path` prints the path of the bundled Mermaid's browser build (`mermaid.min.js`), so a page can draw
 with exactly the version that validated the diagram. That version is pinned to the one github.com renders with.
 
