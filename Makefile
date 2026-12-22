@@ -35,6 +35,15 @@ typecheck:  ## type-check without emitting
 .PHONY: check
 check: lint typecheck test  ## run all checks (lint + typecheck + test)
 
+.PHONY: audit
+audit:  ## list known vulnerabilities in the dependencies (needs network)
+	npm audit
+
+# No --force: it installs major upgrades unasked. Raise those by hand in package.json, then run the checks.
+.PHONY: audit-fix
+audit-fix:  ## fix vulnerabilities within the allowed version ranges (needs network)
+	npm audit fix
+
 ################################################################################
 # Build \
 BUILD:  ## ############################################################
