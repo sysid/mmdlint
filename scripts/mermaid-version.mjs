@@ -52,7 +52,9 @@ export async function main([command], { fetch, pin }) {
 	try {
 		github = await readGithubVersion(fetch);
 	} catch (error) {
-		console.error(`Cannot read GitHub's Mermaid version: ${error instanceof Error ? error.message : String(error)}`);
+		// fetch reports every network problem as "fetch failed"; what happened (DNS, proxy, certificate) is in the cause.
+		const cause = error.cause ? ` (${error.cause.code ?? error.cause.message})` : "";
+		console.error(`Cannot read GitHub's Mermaid version: ${error.message}${cause}`);
 		return 2;
 	}
 	if (command === "print") {

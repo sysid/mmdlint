@@ -89,6 +89,18 @@ describe("mermaid-version", () => {
 		expect(error.mock.calls[0][0]).toMatch(/^Cannot read GitHub's Mermaid version: /);
 	});
 
+	it("names the network error behind Node's bare 'fetch failed'", async () => {
+		const cause = Object.assign(new Error("getaddrinfo ENOTFOUND host"), { code: "ENOTFOUND" });
+		const fetch = async () => {
+			throw new TypeError("fetch failed", { cause });
+		};
+
+		const code = await main(["check"], { fetch, pin: "12.3.0" });
+
+		expect(code).toBe(2);
+		expect(error.mock.calls[0][0]).toContain("ENOTFOUND");
+	});
+
 	it("rejects an unknown command", async () => {
 		expect(await main([], { fetch: github(PAGE, ""), pin: "12.3.0" })).toBe(2);
 	});
