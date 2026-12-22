@@ -100,7 +100,8 @@ make publish-workflow   # starts publish.yml from the tag v<VERSION>
 
 The workflow refuses to run unless the ref is the tag `v<VERSION>` and `VERSION` matches `package.json`, then runs
 `make all` and `npm publish --access public`. One-time setup on npmjs.com → `@sysid/mmdlint` → Settings →
-Trusted Publisher: GitHub Actions, owner `sysid`, repository `mmdlint`, workflow `publish.yml`.
+Trusted Publisher: GitHub Actions, owner `sysid`, repository `mmdlint`, workflow `publish.yml`. Under "Allowed actions",
+also allow `npm publish`: new publishers allow only `npm stage publish`. Publish within 2 days, or the setup expires.
 
 ## One-shot release
 
