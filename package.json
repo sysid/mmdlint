@@ -44,15 +44,15 @@
 		"prepublishOnly": "npm run build"
 	},
 	"dependencies": {
-		"jsdom": "^28.1.0",
-		"markdown-it": "15.0.3",
-		"mermaid": "12.3.0"
+		"jsdom": "^31.3.0",
+		"markdown-it": "15.2.2",
+		"mermaid": "13.0.0"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.3.5",
-		"@types/jsdom": "^28.0.3",
-		"@types/node": "^22.10.5",
-		"typescript": "^5.9.2",
-		"vitest": "^4.1.8"
+		"@biomejs/biome": "2.6.12",
+		"@types/jsdom": "^30.0.0",
+		"@types/node": "^26.6.12",
+		"typescript": "^7.1.2",
+		"vitest": "^5.1.2"
 	}
 }
